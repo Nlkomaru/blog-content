@@ -1,0 +1,90 @@
+{
+  "0e17ae54-1aca-4e0f-adf2-e0113036e24b": {
+    "slug": "wnizfezy5f",
+    "title": "自動車学校を卒業した",
+    "imageId": "75f71e47-135c-4051-9092-590f5fc6ab2d",
+    "related": [
+      {
+        "uuid": "b627761e-735e-56bc-8870-415d4c86ed52",
+        "title": "ヘアドネーションしました",
+        "score": 0.4028
+      },
+      {
+        "uuid": "199a19b4-fd11-4f92-bfdd-51c334dfa561",
+        "title": "骨髄ドナー候補の検査に行ってきたよ",
+        "score": 0.3983
+      },
+      {
+        "uuid": "cab95bc1-1f28-515d-b36b-506b5d6964e1",
+        "title": "カメラを買ったよ",
+        "score": 0.3564
+      }
+    ]
+  },
+  "199a19b4-fd11-4f92-bfdd-51c334dfa561": {
+    "slug": "3mxvca1srx",
+    "title": "骨髄ドナー候補の検査に行ってきたよ",
+    "imageId": "e54cbacf-8b5b-41f8-ad65-486ed14942a4",
+    "related": [
+      {
+        "uuid": "b627761e-735e-56bc-8870-415d4c86ed52",
+        "title": "ヘアドネーションしました",
+        "score": 0.4439
+      },
+      {
+        "uuid": "0e17ae54-1aca-4e0f-adf2-e0113036e24b",
+        "title": "自動車学校を卒業した",
+        "score": 0.3983
+      },
+      {
+        "uuid": "cab95bc1-1f28-515d-b36b-506b5d6964e1",
+        "title": "カメラを買ったよ",
+        "score": 0.2987
+      }
+    ]
+  },
+  "b627761e-735e-56bc-8870-415d4c86ed52": {
+    "slug": "8c56i3p4fe",
+    "title": "ヘアドネーションしました",
+    "imageId": "765645f0-639e-40d7-b961-6a663a74afa7",
+    "related": [
+      {
+        "uuid": "199a19b4-fd11-4f92-bfdd-51c334dfa561",
+        "title": "骨髄ドナー候補の検査に行ってきたよ",
+        "score": 0.4439
+      },
+      {
+        "uuid": "0e17ae54-1aca-4e0f-adf2-e0113036e24b",
+        "title": "自動車学校を卒業した",
+        "score": 0.4028
+      },
+      {
+        "uuid": "cab95bc1-1f28-515d-b36b-506b5d6964e1",
+        "title": "カメラを買ったよ",
+        "score": 0.3432
+      }
+    ]
+  },
+  "cab95bc1-1f28-515d-b36b-506b5d6964e1": {
+    "slug": "ar6ozewf0n",
+    "title": "カメラを買ったよ",
+    "imageId": "b2229982-c4b7-5616-880f-5904809f62cd",
+    "related": [
+      {
+        "uuid": "0e17ae54-1aca-4e0f-adf2-e0113036e24b",
+        "title": "自動車学校を卒業した",
+        "score": 0.3564
+      },
+      {
+        "uuid": "b627761e-735e-56bc-8870-415d4c86ed52",
+        "title": "ヘアドネーションしました",
+        "score": 0.3432
+      },
+      {
+        "uuid": "199a19b4-fd11-4f92-bfdd-51c334dfa561",
+        "title": "骨髄ドナー候補の検査に行ってきたよ",
+        "score": 0.2987
+      }
+    ]
+  }
+}
