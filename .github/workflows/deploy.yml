@@ -44,6 +44,14 @@ jobs:
           role-to-assume: arn:aws:iam::161381425016:role/github-actions-ssm-role
           aws-region: ap-northeast-1
 
+      # Embeddings of unchanged posts, reused by scripts/related.mjs.
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/cache@v6
+        with:
+          path: .cache/embeddings.json
+          key: embeddings-${{ hashFiles('content/article/*/index.mdx', 'scripts/related.mjs') }}
+          restore-keys: embeddings-
+
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         name: Build and deploy
         run: |

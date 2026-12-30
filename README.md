@@ -37,13 +37,15 @@ content/
 | `/article/<uuid>/info.json` | 記事メタデータ |
 | `/article/<uuid>/assets/<file>` | 記事の画像 |
 | `/categories.json` | カテゴリ一覧 |
-| `/related.json` | uuid → 関連記事 (類似度の高い順に最大 5 件) |
+| `/related.json` | uuid → slug、タイトル、最初の画像、関連記事 (類似度の高い順に最大 5 件) |
 
 ## 関連記事
 
 `scripts/related.mjs` が `hagaki generate` の後に、公開記事のタイトルと本文を
 OpenRouter 経由の `qwen/qwen3-embedding-8b` でベクトル化し、コサイン類似度の
 上位 5 件を `related.json` に書き出す。下書きは送信しない。
+ベクトルは本文のハッシュをキーに `.cache/embeddings.json` に残し (CI では actions/cache)、
+新しい記事と変更した記事だけを API に送る。順位は毎回計算し直す。
 
 `OPENROUTER_API_KEY` が無いビルド (PR、手元) では `related.json` を作らない。
 本番のデプロイは AWS SSM の `/github/nlkomaru/blog-content/OPENROUTER_API_KEY` を使い、

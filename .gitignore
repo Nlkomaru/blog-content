@@ -1,5 +1,6 @@
 node_modules
 .cloudflare/
+.cache/
 .wrangler
 .env
 .dev.vars
