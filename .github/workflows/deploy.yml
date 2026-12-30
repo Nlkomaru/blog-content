@@ -65,7 +65,7 @@ jobs:
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         name: Commit embeddings and related.json
         run: |
-          git add -A embeddings content/related.json
+          git add -A embeddings content/related.json content/embeddings.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -10,6 +10,7 @@ import { extractPlainText } from "@morinoparty/hagaki/search";
 const MODEL = "qwen/qwen3-embedding-8b";
 const TOP_K = 5;
 const OUTPUT = "content/related.json";
+const EMBEDDINGS_OUTPUT = "content/embeddings.json";
 // One <uuid>.json per post, committed by .github/workflows/deploy.yml.
 // Outside content/, so it is not served.
 const EMBEDDINGS = "embeddings";
@@ -86,6 +87,21 @@ async function readPost({ uuid, slug, title }) {
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
 const cosine = (a, b) => dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b));
 
+/** Quantizes a float vector to signed int8 and encodes it as base64 for compact serving. */
+function encodeInt8Base64(vector) {
+    let maxAbs = 0;
+    for (const x of vector) {
+        const abs = Math.abs(x);
+        if (abs > maxAbs) maxAbs = abs;
+    }
+    const scale = maxAbs > 0 ? 127 / maxAbs : 1;
+    const buf = Buffer.allocUnsafe(vector.length);
+    for (let i = 0; i < vector.length; i++) {
+        buf.writeInt8(Math.max(-127, Math.min(127, Math.round(vector[i] * scale))), i);
+    }
+    return buf.toString("base64");
+}
+
 async function main() {
     const published = JSON.parse(await readFile("content/article.json", "utf8"));
     const posts = await withVectors(await Promise.all(published.map(readPost)));
@@ -115,7 +131,16 @@ async function main() {
     );
 
     await writeFile(OUTPUT, `${JSON.stringify(related, null, 2)}\n`);
+    const dim = posts[0]?.vector.length ?? 0;
+    const packed = {
+        model: MODEL,
+        encoding: "int8-base64",
+        dim,
+        items: Object.fromEntries(posts.map(({ uuid, vector }) => [uuid, encodeInt8Base64(vector)])),
+    };
+    await writeFile(EMBEDDINGS_OUTPUT, `${JSON.stringify(packed, null, 2)}\n`);
     console.info(`related.json: ${posts.length} posts`);
+    console.info(`embeddings.json: ${posts.length} posts (dim=${dim})`);
 }
 
 await main();
