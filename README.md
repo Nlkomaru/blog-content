@@ -18,11 +18,12 @@ content/
 ├── categories/        # カテゴリ JSON
 ├── article.json       # ← hagaki generate が生成
 ├── slug-index.json    # ← 同上 (slug → uuid)
-└── categories.json    # ← 同上
+├── categories.json    # ← 同上
+└── related.json       # ← scripts/related.mjs が生成 (uuid → 関連記事)
 ```
 
 生成物の `*.json` は git 管理外。`cf dev` / `cf build` が `wrangler.config.ts` の
-`build.command` で毎回 `hagaki generate` を実行する (単体で作るなら `pnpm run generate`)。`info.json` の履歴は frontmatter の
+`build.command` で毎回 `hagaki generate` と `scripts/related.mjs` を実行する (単体で作るなら `pnpm run generate`)。`info.json` の履歴は frontmatter の
 `modified` と git のコミット履歴をマージしたものなので、浅い clone では git の分が欠ける。
 
 配信 URL は `https://hagaki-content.<subdomain>.workers.dev`
@@ -36,6 +37,17 @@ content/
 | `/article/<uuid>/info.json` | 記事メタデータ |
 | `/article/<uuid>/assets/<file>` | 記事の画像 |
 | `/categories.json` | カテゴリ一覧 |
+| `/related.json` | uuid → 関連記事 (類似度の高い順に最大 5 件) |
+
+## 関連記事
+
+`scripts/related.mjs` が `hagaki generate` の後に、公開記事のタイトルと本文を
+OpenRouter 経由の `qwen/qwen3-embedding-8b` でベクトル化し、コサイン類似度の
+上位 5 件を `related.json` に書き出す。下書きは送信しない。
+
+`OPENROUTER_API_KEY` が無いビルド (PR、手元) では `related.json` を作らない。
+本番のデプロイは AWS SSM の `/github/nlkomaru/blog-content/OPENROUTER_API_KEY` を使い、
+読めなければ失敗する。
 
 ## ローカル開発
 
@@ -50,19 +62,18 @@ pnpm exec cf dev    # hagaki generate → cf dev
 
 ### 初回セットアップ
 
-`.env` (git 管理外) に Cloudflare の認証情報を入れる。cf は `.env` から
-`CLOUDFLARE_*` を読む。
+手元から deploy する場合だけ、`.env` (git 管理外) に Cloudflare の認証情報を入れる。
+cf は `.env` から `CLOUDFLARE_*` を読む。
 
 ```sh
 cp .env.example .env   # CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN を埋める
-# 同じ値を GitHub secrets にも入れる
-gh secret set -f .env
 ```
 
 ### GitHub Actions
 
-`.github/workflows/deploy.yml` が PR / main への push / 手動実行でビルドと dry-run を行い、
-main への push のときだけ本番に deploy する。
+`.github/workflows/deploy.yml` が PR / main への push / 手動実行で型チェックとビルドを行い、
+main では本番に deploy する。OpenRouter のキーと Cloudflare の
+認証情報は、OIDC ロール `github-actions-ssm-role` で AWS SSM の `/github/nlkomaru/` から読む。
 
 ### 手動
 
