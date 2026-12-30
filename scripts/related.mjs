@@ -1,18 +1,18 @@
 // Writes content/related.json: every published post with the TOP_K posts whose
 // embeddings are closest to it. Runs after `hagaki generate`, whose article.json
 // lists published posts only, so drafts are neither sent out nor published here.
-// Embeddings are cached by content, so only new or edited posts reach the API;
-// the ranking is recomputed on every build.
+// Embeddings are kept in git by content hash, so only new or edited posts reach
+// the API; the ranking is recomputed on every build.
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { extractPlainText } from "@morinoparty/hagaki/search";
 
 const MODEL = "qwen/qwen3-embedding-8b";
 const TOP_K = 5;
 const OUTPUT = "content/related.json";
-// Kept between CI runs by .github/workflows/deploy.yml.
-const CACHE_DIR = ".cache";
-const CACHE = `${CACHE_DIR}/embeddings.json`;
+// One <uuid>.json per post, committed by .github/workflows/deploy.yml.
+// Outside content/, so it is not served.
+const EMBEDDINGS = "embeddings";
 const apiKey = process.env.OPENROUTER_API_KEY;
 
 async function embed(input) {
@@ -29,21 +29,43 @@ async function embed(input) {
     return json.data.sort((a, b) => a.index - b.index).map(({ embedding }) => embedding);
 }
 
-/** Adds the vector of each post, asking the API only for texts it has not seen. */
+async function storedVector({ uuid, hash }) {
+    const stored = JSON.parse(await readFile(`${EMBEDDINGS}/${uuid}.json`, "utf8").catch(() => "{}"));
+    return stored.hash === hash ? stored.vector : null;
+}
+
+/** One line for the vector, so that a diff stays readable. */
+const embeddingFile = ({ slug, title, hash }, vector) =>
+    `{\n  "slug": ${JSON.stringify(slug)},\n  "title": ${JSON.stringify(title)},\n  "model": ${JSON.stringify(MODEL)},\n  "hash": "${hash}",\n  "vector": ${JSON.stringify(vector)}\n}\n`;
+
+/**
+ * Adds the vector of each post, asking the API only for texts it has not seen.
+ * Returns null when some are missing and there is no API key.
+ */
 async function withVectors(posts) {
-    const cached = JSON.parse(await readFile(CACHE, "utf8").catch(() => "{}"));
-    const missing = posts.filter(({ hash }) => !cached[hash]);
-    if (missing.length > 0) {
-        const vectors = await embed(missing.map(({ text }) => text));
-        missing.forEach(({ hash }, i) => {
-            cached[hash] = vectors[i];
-        });
-        await mkdir(CACHE_DIR, { recursive: true });
-        // Only the current posts are written back, which drops outdated vectors.
-        await writeFile(CACHE, JSON.stringify(Object.fromEntries(posts.map(({ hash }) => [hash, cached[hash]]))));
+    const vectors = new Map();
+    for (const post of posts) {
+        const vector = await storedVector(post);
+        if (vector) vectors.set(post.uuid, vector);
     }
-    console.info(`embeddings: ${missing.length} computed, ${posts.length - missing.length} cached`);
-    return posts.map((post) => ({ ...post, vector: cached[post.hash] }));
+    const missing = posts.filter(({ uuid }) => !vectors.has(uuid));
+    if (missing.length > 0) {
+        if (!apiKey) return null;
+        const computed = await embed(missing.map(({ text }) => text));
+        await mkdir(EMBEDDINGS, { recursive: true });
+        for (const [i, post] of missing.entries()) {
+            // Six decimals keep the scores and make the files half as large.
+            const vector = computed[i].map((x) => Number(x.toFixed(6)));
+            vectors.set(post.uuid, vector);
+            await writeFile(`${EMBEDDINGS}/${post.uuid}.json`, embeddingFile(post, vector));
+        }
+    }
+    // Deleted and unpublished posts.
+    for (const file of await readdir(EMBEDDINGS).catch(() => [])) {
+        if (!vectors.has(file.replace(/\.json$/, ""))) await rm(`${EMBEDDINGS}/${file}`);
+    }
+    console.info(`embeddings: ${missing.length} computed, ${posts.length - missing.length} reused`);
+    return posts.map((post) => ({ ...post, vector: vectors.get(post.uuid) }));
 }
 
 async function readPost({ uuid, slug, title }) {
@@ -65,15 +87,12 @@ const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
 const cosine = (a, b) => dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b));
 
 async function main() {
-    // Pull requests and local builds have no key; the blog then shows no related posts.
-    if (!apiKey) {
-        await rm(OUTPUT, { force: true });
-        console.warn("related.json: skipped (OPENROUTER_API_KEY is not set)");
-        return;
-    }
-
     const published = JSON.parse(await readFile("content/article.json", "utf8"));
     const posts = await withVectors(await Promise.all(published.map(readPost)));
+    if (!posts) {
+        console.warn("related.json: left as committed (new posts need OPENROUTER_API_KEY)");
+        return;
+    }
 
     const related = Object.fromEntries(
         posts.map(({ uuid, slug, title, imageId, vector }) => [
@@ -86,6 +105,7 @@ async function main() {
                     .filter((other) => other.uuid !== uuid)
                     .map((other) => ({
                         uuid: other.uuid,
+                        title: other.title,
                         score: Number(cosine(vector, other.vector).toFixed(4)),
                     }))
                     .sort((a, b) => b.score - a.score)
