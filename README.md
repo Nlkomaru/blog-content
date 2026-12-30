@@ -44,10 +44,18 @@ content/
 `scripts/related.mjs` が `hagaki generate` の後に、公開記事のタイトルと本文を
 OpenRouter 経由の `qwen/qwen3-embedding-8b` でベクトル化し、コサイン類似度の
 上位 5 件を `related.json` に書き出す。下書きは送信しない。
-ベクトルは本文のハッシュをキーに `.cache/embeddings.json` に残し (CI では actions/cache)、
-新しい記事と変更した記事だけを API に送る。順位は毎回計算し直す。
+新しい記事と変更した記事だけを API に送り、順位は毎回計算し直す。
 
-`OPENROUTER_API_KEY` が無いビルド (PR、手元) では `related.json` を作らない。
+| ファイル | 中身 |
+| --- | --- |
+| `embeddings/<uuid>.json` | 記事 1 件のベクトル。`hash` が本文と一致する間は使い回す |
+| `content/related.json` | 記事ごとの上位 5 件と類似度 (`score`) |
+
+どちらも git に置き、内容が変わるとデプロイの最後に CI が `main` へコミットする。
+`embeddings/` は配信しない。
+
+`OPENROUTER_API_KEY` が無いビルド (PR、手元) では、未計算の記事があると
+`related.json` を更新しない。
 本番のデプロイは AWS SSM の `/github/nlkomaru/blog-content/OPENROUTER_API_KEY` を使い、
 読めなければ失敗する。
 
