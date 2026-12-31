@@ -12,7 +12,8 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@morinoparty/hagaki": "0.6.0"
+        "@morinoparty/hagaki": "0.6.0",
+        "sharp": "0.35.6"
     },
     "devDependencies": {
         "cf": "1.0.0-beta.20",

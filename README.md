@@ -14,7 +14,8 @@ content/
 ├── article/<uuid>/
 │   ├── index.mdx      # 記事本体 (frontmatter 必須: slug, uuid)
 │   ├── info.json      # ← hagaki generate が生成 (履歴マージ済みメタデータ)
-│   └── assets/        # その記事の画像 (<imageId>.avif)
+│   ├── assets/        # その記事の画像 (<imageId>.avif)
+│   └── og/            # ← scripts/share-images.mjs が生成 (共有カード用の JPEG)
 ├── categories/        # カテゴリ JSON
 ├── article.json       # ← hagaki generate が生成
 ├── slug-index.json    # ← 同上 (slug → uuid)
@@ -36,8 +37,9 @@ content/
 | `/article/<uuid>/index.mdx` | 記事本体 (`getBySlug()` / `getByUuid()`) |
 | `/article/<uuid>/info.json` | 記事メタデータ |
 | `/article/<uuid>/assets/<file>` | 記事の画像 |
+| `/article/<uuid>/og/<imageId>.jpg` | 共有カード用の JPEG (サムネイル、なければ最初の画像) |
 | `/categories.json` | カテゴリ一覧 |
-| `/related.json` | uuid → slug、タイトル、最初の画像、関連記事 (類似度の高い順に最大 5 件) |
+| `/related.json` | uuid → slug、タイトル、サムネイル (なければ最初の画像)、関連記事 (類似度の高い順に最大 5 件) |
 
 ## 関連記事
 
