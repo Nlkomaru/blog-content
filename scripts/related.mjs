@@ -69,7 +69,7 @@ async function withVectors(posts) {
     return posts.map((post) => ({ ...post, vector: vectors.get(post.uuid) }));
 }
 
-async function readPost({ uuid, slug, title }) {
+async function readPost({ uuid, slug, title, thumbnail }) {
     const mdx = await readFile(`content/article/${uuid}/index.mdx`, "utf8");
     const body = mdx.replace(/^---\r?\n.*?\r?\n---\r?\n/s, "");
     const text = `${title}\n${extractPlainText(body)}`;
@@ -79,8 +79,8 @@ async function readPost({ uuid, slug, title }) {
         title,
         text,
         hash: createHash("sha256").update(`${MODEL}\n${text}`).digest("hex"),
-        /** First image of the body, shown as the post's thumbnail. */
-        imageId: /<Image\b[^>]*\bimageId="([^"]+)"/.exec(body)?.[1] ?? null,
+        /** The post's thumbnail, or else the first image of the body. */
+        imageId: thumbnail?.imageId ?? /<Image\b[^>]*\bimageId="([^"]+)"/.exec(body)?.[1] ?? null,
     };
 }
 
