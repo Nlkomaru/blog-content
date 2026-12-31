@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { extractPlainText } from "@morinoparty/hagaki/search";
+import { writeShareImages } from "./share-images.mjs";
 
 const MODEL = "qwen/qwen3-embedding-8b";
 const TOP_K = 5;
@@ -104,7 +105,9 @@ function encodeInt8Base64(vector) {
 
 async function main() {
     const published = JSON.parse(await readFile("content/article.json", "utf8"));
-    const posts = await withVectors(await Promise.all(published.map(readPost)));
+    const readPosts = await Promise.all(published.map(readPost));
+    await writeShareImages(readPosts);
+    const posts = await withVectors(readPosts);
     if (!posts) {
         console.warn("related.json: left as committed (new posts need OPENROUTER_API_KEY)");
         return;
